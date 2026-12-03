@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="dark">
 <meta name="darkreader-lock">
-<title>스파클 매크로 — 그림을 찾아 대신 눌러 주는 자동 클릭</title>
+<title>스파클 매크로 - 이미지 인식 자동 클릭 매크로 프로그램</title>
 <meta name="description" content="화면에 그림이 보이면 컴퓨터가 대신 눌러 줘요. 녹화로 쉽게 만들고, 가려 둔 창에서도 돌아가는 윈도우 자동 클릭 프로그램. 무료로 시작.">
 <link rel="canonical" href="https://macro.sparklekorea.com/">
 <link rel="alternate" hreflang="ko" href="https://macro.sparklekorea.com/">
@@ -27,7 +27,7 @@
 <meta name="naver-site-verification" content="3b2aebe2d9a48f1d659768ca3a1edcfee66cca50" />
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://macro.sparklekorea.com/">
-<meta property="og:title" content="스파클 매크로 — 그림을 찾아 대신 눌러 주는 자동 클릭">
+<meta property="og:title" content="스파클 매크로 - 이미지 인식 자동 클릭 매크로 프로그램">
 <meta property="og:description" content="녹화로 쉽게 만들고, 가려 둔 창에서도 돌아가는 윈도우 자동 클릭 프로그램. 무료로 시작.">
 <meta property="og:image" content="https://macro.sparklekorea.com/img/og.jpg">
 <meta name="theme-color" content="#0d0e12">
@@ -232,6 +232,7 @@ footer a{color:var(--muted);text-decoration:underline}
 @media (max-width:980px){#guide .gd-cards{grid-template-columns:1fr 1fr}#guide .gd-top{grid-template-columns:1fr}#guide .gd-top img{max-width:360px;margin:0 auto}}
 @media (max-width:640px){#guide .gd-cards{grid-template-columns:1fr}}
 </style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "SoftwareApplication", "name": "스파클 매크로", "url": "https://macro.sparklekorea.com/", "description": "화면에 그림이 보이면 컴퓨터가 대신 눌러 줘요. 녹화로 쉽게 만들고, 가려 둔 창에서도 돌아가는 윈도우 자동 클릭 프로그램. 무료로 시작.", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Windows 10, Windows 11", "inLanguage": "ko", "publisher": {"@type": "Organization", "@id": "https://sparklekorea.com/#org", "name": "스파클코리아", "alternateName": "Sparkle Korea", "url": "https://sparklekorea.com/", "email": "contact@sparklekorea.com"}}]}</script>
 </head>
 <body id="top">
 
@@ -441,7 +442,7 @@ footer a{color:var(--muted);text-decoration:underline}
 </div></section>
 
 <footer><div class="wrap">
-  <p>© <a href="https://sparklekorea.com/">Sparkle Korea</a> · <span data-t="brand">스파클 매크로</span> · <a href="https://github.com/sparklekorea/macro-pc/releases" data-t="ftAll">모든 버전</a> · <a href="privacy.html" data-t="ftPriv">개인정보처리방침</a></p>
+  <p>© <a href="https://sparklekorea.com/">Sparkle Korea</a> · <span data-t="brand">스파클 매크로</span> · <a href="https://github.com/sparklekorea/macro-pc/releases" data-t="ftAll">모든 버전</a> · <a href="privacy.html" data-t="ftPriv">개인정보처리방침</a> · <a href="https://sobmh.tistory.com/" target="_blank" rel="noopener" data-t="ftBlog">블로그</a></p>
   <p data-t="ftNote">사용하는 프로그램·서비스의 약관과 규정을 확인한 뒤 본인 책임 아래 사용해 주세요.</p>
 </div></footer>
 
@@ -458,41 +459,64 @@ document.querySelectorAll('.rv').forEach(function (el) { io ? io.observe(el) : e
 // ===== 스파클코리아 공통 언어 처리 (sparklekorea.com · calendar · macro · dmx 모두 같은 코드) =====
 // 고른 언어를 sparklekorea.com 전체가 함께 기억합니다 (쿠키 domain=.sparklekorea.com).
 // 다른 스파클코리아 사이트로 가는 링크에는 ?lang= 을 붙여서, 사이트를 옮겨도 언어가 그대로입니다.
-// 처음 오면 브라우저 언어 → 지원 안 하는 언어면 영어.
+// 언어는 주소가 정함(/ = 한국어, /en/ 등). 다른 언어 사용자에게는 선택 안내만.
 var SK_LANGS = [['ko', '한국어'], ['en', 'English'], ['ja', '日本語'], ['zh', '中文'], ['es', 'Español'], ['pt', 'Português'], ['de', 'Deutsch']];
 function skOk(x) { return SK_LANGS.some(function (l) { return l[0] === x; }); }
+function skPage() { var pl = document.documentElement.getAttribute('data-sk-page'); return skOk(pl) ? pl : 'ko'; }
+// 지금 페이지에서 본 l 언어 첫 페이지 주소 (lang 이 아닌 다른 ?값과 #위치는 그대로)
+function skUrl(l) {
+  var base = skPage() === 'ko' ? './' : '../';
+  var rest = '';
+  try { var p = new URLSearchParams(location.search); p.delete('lang'); rest = p.toString(); } catch (e) {}
+  return (l === 'ko' ? base : base + l + '/') + (rest ? '?' + rest : '') + location.hash;
+}
+/* sk-lang-fixed */
 function skDetect() {
   var q = null;
   try { q = new URLSearchParams(location.search).get('lang'); } catch (e) {}
-  if (skOk(q)) return q;
-  var pl = document.documentElement.getAttribute('data-sk-page');
-  if (skOk(pl)) return pl;
-  var m = document.cookie.match(/(?:^|; )sk_lang=([a-z]{2})/);
-  if (m && skOk(m[1])) return m[1];
-  try { var s = localStorage.getItem('lang'); if (skOk(s)) return s; } catch (e) {}
-  var n = String(navigator.language || 'en').slice(0, 2).toLowerCase();
-  return skOk(n) ? n : 'en';
+  if (skOk(q)) { skSave(q); try { location.replace(skUrl(q)); } catch (e) {} }
+  return skPage();
 }
 function skSave(l) {
   var dom = /(^|\.)sparklekorea\.com$/.test(location.hostname) ? '; domain=.sparklekorea.com' : '';
   document.cookie = 'sk_lang=' + l + dom + '; path=/; max-age=31536000; SameSite=Lax';
   try { localStorage.setItem('lang', l); } catch (e) {}
 }
-// 스파클코리아 사이트끼리 가는 링크에 지금 언어를 붙임 (?lang=xx)
+// 다른 스파클코리아 사이트 첫 페이지 링크는 언어 폴더 주소로. 설명서·약관(.html)은 한국어뿐이라 그대로
 function skLinks(l) {
   document.querySelectorAll('a[href]').forEach(function (a) {
     try {
       var u = new URL(a.getAttribute('href'), location.href);
-      if (!/(^|\.)sparklekorea\.com$/.test(u.hostname) || u.hostname === location.hostname) return;
-      var p = u.pathname, lp = (p.length === 4 && p.charAt(0) === '/' && p.charAt(3) === '/') ? p.slice(1, 3) : null; if (p === '/' || (lp && skOk(lp))) { u.pathname = l === 'ko' ? '/' : '/' + l + '/'; u.searchParams.delete('lang'); if (l === 'ko') u.searchParams.set('lang', 'ko'); } /* sk-lang-path */ else u.searchParams.set('lang', l);
+      if (!/(^|\.)sparklekorea\.com$/.test(u.hostname) || u.hostname === location.hostname) return; if (u.hostname.indexOf('quote.') === 0) return; // 견적서 사이트는 언어 폴더가 없음
+      var p = u.pathname, lp = (p.length === 4 && p.charAt(0) === '/' && p.charAt(3) === '/') ? p.slice(1, 3) : null;
+      if (p === '/' || (lp && skOk(lp))) { u.pathname = l === 'ko' ? '/' : '/' + l + '/'; u.searchParams.delete('lang'); }
+      else if (!/\.html$/.test(p)) u.searchParams.set('lang', l);
       a.href = u.toString();
     } catch (e) {}
   });
 }
-// <select id="lang" class="lang"> 를 7개 언어로 채우고, 바꾸면 onChange(언어) 를 부름
-function skPicker(sel, cur, onChange) {
+// <select id="lang" class="lang"> 를 7개 언어로 채우고, 바꾸면 그 언어 주소로 이동
+function skPicker(sel, cur) {
   sel.innerHTML = SK_LANGS.map(function (l) { return '<option value="' + l[0] + '"' + (l[0] === cur ? ' selected' : '') + '>' + l[1] + '</option>'; }).join('');
-  sel.onchange = function () { skSave(sel.value); var pg = document.documentElement.getAttribute('data-sk-page'); if (pg) { try { history.replaceState(null, '', sel.value === 'ko' ? '../' : '../' + sel.value + '/'); document.documentElement.setAttribute('data-sk-page', sel.value === 'ko' ? '' : sel.value); } catch (e) {} } /* sk-lang-url */ onChange(sel.value); };
+  sel.onchange = function () { skSave(sel.value); if (sel.value !== skPage()) location.href = skUrl(sel.value); };
+  skSuggest();
+}
+// 한국어 첫 페이지에 온 다른 언어 사용자에게는 자동으로 바꾸지 않고 안내만
+function skSuggest() {
+  if (skPage() !== 'ko' || /[?&]lang=/.test(location.search)) return;
+  var w = null, m = document.cookie.match(/(?:^|; )sk_lang=([a-z]{2})/);
+  if (m) w = m[1];
+  try { if (!skOk(w)) w = localStorage.getItem('lang'); if (sessionStorage.getItem('sk_hint')) return; } catch (e) {}
+  if (!skOk(w)) { w = String(navigator.language || 'ko').slice(0, 2).toLowerCase(); if (!skOk(w)) w = 'en'; }
+  if (w === 'ko') return;
+  var T = { en: ['This page is also available in English', 'View'], ja: ['このページは日本語でもご覧いただけます', '日本語で見る'], zh: ['本页面也有中文版', '查看中文版'], es: ['Esta página también está en español', 'Ver'], pt: ['Esta página também está em português', 'Ver'], de: ['Diese Seite gibt es auch auf Deutsch', 'Ansehen'] };
+  var box = document.createElement('div');
+  box.id = 'sk-hint'; box.setAttribute('lang', w === 'zh' ? 'zh-CN' : w);
+  box.style.cssText = 'position:fixed;left:12px;right:12px;bottom:12px;z-index:200;max-width:520px;margin:0 auto;display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;background:#17181e;color:#f2ede3;border:1px solid rgba(231,201,137,.45);box-shadow:0 10px 30px rgba(0,0,0,.45);font-size:14px;line-height:1.4';
+  var t = document.createElement('span'); t.style.flex = '1'; t.textContent = T[w][0];
+  var go = document.createElement('a'); go.href = skUrl(w); go.textContent = T[w][1]; go.style.cssText = 'color:#17181e;background:#e7c989;border-radius:999px;padding:6px 14px;font-weight:800;white-space:nowrap'; go.onclick = function () { skSave(w); };
+  var x = document.createElement('button'); x.type = 'button'; x.setAttribute('aria-label', 'Close'); x.textContent = '\u00d7'; x.style.cssText = 'background:none;border:0;color:inherit;font-size:20px;cursor:pointer;padding:0 2px'; x.onclick = function () { try { sessionStorage.setItem('sk_hint', '1'); } catch (e) {} box.remove(); };
+  box.appendChild(t); box.appendChild(go); box.appendChild(x); document.body.appendChild(box);
 }
 // ===== 공통 언어 처리 끝 =====
 
@@ -513,6 +537,7 @@ var TITLE = {
 var COMMON = { brand: 'Sparkle Macro', pFreePr: '₩0', pm1p: '₩4,900', pm3p: '₩12,900', pLifep: '₩29,000' };
 var T = {
   en: {
+    ftBlog: "Blog (Korean)",
     nav1: 'Features', nav2: 'Pricing', nav3: 'Install', nav4: 'FAQ', navdl: 'Free download',
     badge: 'Windows 10 · 11 · Free to start',
     h1: 'When it shows up on screen,<br><span class="gold">your PC does the clicking</span>',
@@ -564,6 +589,7 @@ var T = {
     ftAll: 'All versions', ftPriv: 'Privacy policy (Korean)', ftNote: 'Please check the terms and rules of the programs and services you use, and use it at your own responsibility.'
   },
   ja: {
+    ftBlog: "ブログ（韓国語）",
     nav1: '機能', nav2: '料金', nav3: 'インストール', nav4: 'よくある質問', navdl: '無料ダウンロード',
     badge: 'Windows 10 · 11 · 無料で始められる',
     h1: '画面に画像が見えたら、<br><span class="gold">クリックはPCにおまかせ</span>',
@@ -615,6 +641,7 @@ var T = {
     ftAll: 'すべてのバージョン', ftPriv: 'プライバシーポリシー（韓国語）', ftNote: 'お使いのプログラム・サービスの規約やルールを確認のうえ、自己責任でご利用ください。'
   },
   zh: {
+    ftBlog: "博客（韩语）",
     nav1: '功能', nav2: '价格', nav3: '安装', nav4: '常见问题', navdl: '免费下载',
     badge: 'Windows 10 · 11 · 免费开始',
     h1: '屏幕上出现图片时，<br><span class="gold">点击交给电脑</span>',
@@ -666,6 +693,7 @@ var T = {
     ftAll: '所有版本', ftPriv: '隐私政策（韩语）', ftNote: '请确认所用程序和服务的条款与规定后，自行承担责任使用。'
   },
   es: {
+    ftBlog: "Blog (en coreano)",
     nav1: 'Funciones', nav2: 'Precios', nav3: 'Instalar', nav4: 'Preguntas', navdl: 'Descarga gratis',
     badge: 'Windows 10 · 11 · Empieza gratis',
     h1: 'Cuando aparece en pantalla,<br><span class="gold">tu PC hace el clic</span>',
@@ -717,6 +745,7 @@ var T = {
     ftAll: 'Todas las versiones', ftPriv: 'Política de privacidad (en coreano)', ftNote: 'Revisa las condiciones y normas de los programas y servicios que uses y úsalo bajo tu propia responsabilidad.'
   },
   pt: {
+    ftBlog: "Blog (em coreano)",
     nav1: 'Recursos', nav2: 'Preços', nav3: 'Instalar', nav4: 'Perguntas', navdl: 'Baixar grátis',
     badge: 'Windows 10 · 11 · Comece grátis',
     h1: 'Quando aparece na tela,<br><span class="gold">o PC clica por você</span>',
@@ -768,6 +797,7 @@ var T = {
     ftAll: 'Todas as versões', ftPriv: 'Política de privacidade (em coreano)', ftNote: 'Confira os termos e regras dos programas e serviços que você usa e use por sua conta e risco.'
   },
   de: {
+    ftBlog: "Blog (Koreanisch)",
     nav1: 'Funktionen', nav2: 'Preise', nav3: 'Installation', nav4: 'FAQ', navdl: 'Gratis laden',
     badge: 'Windows 10 · 11 · Kostenlos starten',
     h1: 'Taucht es auf dem Bildschirm auf,<br><span class="gold">klickt dein PC</span>',
@@ -825,7 +855,6 @@ var lang = skDetect();
 function apply() {
   var d = lang === 'ko' ? KO : (T[lang] || T.en);
   document.documentElement.lang = lang === 'zh' ? 'zh-CN' : lang;
-  document.title = TITLE[lang] || TITLE.en;
   document.querySelectorAll('[data-t]').forEach(function (el) {
     var v = d[el.getAttribute('data-t')];
     if (v != null) el.innerHTML = v;
